@@ -187,6 +187,52 @@
             color: white;
             /* changed from black for visibility */
         }
+        .button-group {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.button-group button {
+    flex: 1;
+}
+
+@media (max-width: 480px) {
+    .button-group {
+        flex-direction: row;
+    }
+}
+
+/* Custom Popup */
+.popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+.popup-content {
+    background: #111;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    color: white;
+    width: 80%;
+    max-width: 300px;
+}
+
+.popup-content button {
+    margin-top: 15px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: none;
+    background: #444;
+    color: white;
+}
     </style>
 </head>
 
@@ -201,9 +247,11 @@
             <button onclick="increaseTime()">+</button>
         </div>
         <br>
-        <button onclick="startGame()">Start</button>
-        <button onclick="pauseGame()">Pause</button>
-        <button onclick="resetGame()">Reset</button>
+       <div class="button-group">
+            <button onclick="startGame()">Start</button>
+            <button onclick="pauseGame()">Pause</button>
+            <button onclick="resetGame()">Reset</button>
+    </div>
     </div>
 
     <div class="container">
@@ -222,135 +270,160 @@
 
     </div>
 
-    <script>
-        let p1Time = 300;
-        let p2Time = 300;
-        let currentPlayer = null;
-        let interval = null;
-        let running = false;
+   <script>
+let p1Time = 300;
+let p2Time = 300;
+let currentPlayer = null;
+let interval = null;
+let running = false;
 
-        const player1 = document.getElementById("player1");
-        const player2 = document.getElementById("player2");
+const player1 = document.getElementById("player1");
+const player2 = document.getElementById("player2");
 
-        player1.addEventListener("click", () => switchTurn("p1"));
-        player2.addEventListener("click", () => switchTurn("p2"));
+player1.addEventListener("click", () => switchTurn("p1"));
+player2.addEventListener("click", () => switchTurn("p2"));
 
-        function startGame() {
-            const mins = parseInt(document.getElementById("minutes").value);
+function startGame() {
+    const mins = parseInt(document.getElementById("minutes").value);
 
-            if (!mins || mins <= 0) {
-                alert("Please enter valid minutes.");
-                return;
-            }
+    if (!mins || mins <= 0) return;
 
-            p1Time = mins * 60;
-            p2Time = mins * 60;
+    clearInterval(interval);
 
-            updateDisplay();
+    p1Time = mins * 60;
+    p2Time = mins * 60;
 
-            currentPlayer = "p1";
-            running = true;
+    running = true;
+    currentPlayer = "p1";
 
-            startTimer();
-            updateActive();
-        }
+    removeWarnings();
+    updateDisplay();
+    updateActive();
+    startTimer();
+}
 
-        function startTimer() {
-            clearInterval(interval);
+function startTimer() {
+    interval = setInterval(() => {
+        if (!running) return;
 
-            interval = setInterval(() => {
-                if (!running) return;
-
-                if (currentPlayer === "p1") {
-                    p1Time--;
-                    if (p1Time <= 0) endGame("Player 2 Wins!");
-                } else {
-                    p2Time--;
-                    if (p2Time <= 0) endGame("Player 1 Wins!");
-                }
-
+        if (currentPlayer === "p1") {
+            p1Time--;
+            if (p1Time <= 0) {
+                p1Time = 0;
                 updateDisplay();
-                checkWarning();
-            }, 1000);
-        }
-
-        function switchTurn(player) {
-            if (!running) return;
-
-            if (currentPlayer === player) {
-                currentPlayer = player === "p1" ? "p2" : "p1";
-                updateActive();
+                endGame("BLACK WINS!");
+            }
+        } else {
+            p2Time--;
+            if (p2Time <= 0) {
+                p2Time = 0;
+                updateDisplay();
+                endGame("WHITE WINS!");
             }
         }
 
-        function updateActive() {
-            player1.classList.remove("active");
-            player2.classList.remove("active");
+        updateDisplay();
+        checkWarning();
+    }, 1000);
+}
 
-            if (currentPlayer === "p1") {
-                player1.classList.add("active");
-            } else {
-                player2.classList.add("active");
-            }
-        }
+function switchTurn(player) {
+    if (!running) return;
 
-        function updateDisplay() {
-            document.getElementById("display1").innerText = format(p1Time);
-            document.getElementById("display2").innerText = format(p2Time);
-        }
+    if (currentPlayer === player) {
+        currentPlayer = player === "p1" ? "p2" : "p1";
+        updateActive();
+    }
+}
 
-        function format(time) {
-            let m = Math.floor(time / 60);
-            let s = time % 60;
-            return `${m}:${s < 10 ? "0" : ""}${s}`;
-        }
+function updateActive() {
+    player1.classList.remove("active");
+    player2.classList.remove("active");
 
-        function checkWarning() {
-            if (p1Time <= 30)
-                document.getElementById("display1").classList.add("warning");
+    if (currentPlayer === "p1") {
+        player1.classList.add("active");
+    } else {
+        player2.classList.add("active");
+    }
+}
 
-            if (p2Time <= 30)
-                document.getElementById("display2").classList.add("warning");
-        }
+function updateDisplay() {
+    document.getElementById("display1").innerText = format(p1Time);
+    document.getElementById("display2").innerText = format(p2Time);
+}
 
-        function pauseGame() {
-            running = !running;
-        }
+function format(time) {
+    let m = Math.floor(time / 60);
+    let s = time % 60;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
 
-        function resetGame() {
-            clearInterval(interval);
-            running = false;
+function checkWarning() {
+    if (p1Time <= 30) {
+        document.getElementById("display1").classList.add("warning");
+    }
+    if (p2Time <= 30) {
+        document.getElementById("display2").classList.add("warning");
+    }
+}
 
-            p1Time = 0;
-            p2Time = 0;
+function removeWarnings() {
+    document.getElementById("display1").classList.remove("warning");
+    document.getElementById("display2").classList.remove("warning");
+}
 
-            updateDisplay();
+function pauseGame() {
+    running = !running;
+}
 
-            player1.classList.remove("active");
-            player2.classList.remove("active");
+function resetGame() {
+    clearInterval(interval);
+    running = false;
 
-            document.getElementById("display1").classList.remove("warning");
-            document.getElementById("display2").classList.remove("warning");
-        }
+    const mins = parseInt(document.getElementById("minutes").value);
+    p1Time = mins * 60;
+    p2Time = mins * 60;
 
-        function endGame(message) {
-            clearInterval(interval);
-            running = false;
-            alert(message);
-        }
-        function increaseTime() {
-            let input = document.getElementById("minutes");
-            input.value = parseInt(input.value) + 1;
-        }
+    removeWarnings();
+    updateDisplay();
 
-        function decreaseTime() {
-            let input = document.getElementById("minutes");
-            if (parseInt(input.value) > 1) {
-                input.value = parseInt(input.value) - 1;
-            }
-        }
+    player1.classList.remove("active");
+    player2.classList.remove("active");
+}
+
+function endGame(winner) {
+    clearInterval(interval);
+    running = false;
+
+    document.getElementById("winnerText").innerText = winner;
+    document.getElementById("resultPopup").style.display = "flex";
+}
+
+function closePopup() {
+    document.getElementById("resultPopup").style.display = "none";
+}
+
+function increaseTime() {
+    let input = document.getElementById("minutes");
+    input.value = parseInt(input.value) + 1;
+}
+
+function decreaseTime() {
+    let input = document.getElementById("minutes");
+    if (parseInt(input.value) > 1) {
+        input.value = parseInt(input.value) - 1;
+    }
+}
+</script>
     </script>
+    <div id="resultPopup" class="popup">
+    <div class="popup-content">
+        <h2 id="winnerText"></h2>
+        <button onclick="closePopup()">OK</button>
+    </div>
+</div>
 
 </body>
+
 
 </html>
